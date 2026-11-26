@@ -6,21 +6,23 @@ CAP 6318 team project: robustness, accessibility, and recovery in the US airport
 **Robustness, accessibility, and recovery in the US airport network**
 CAP 6318 team project · Trung Hieu Le, Zongyou Xiang, Sri Nikhil Jemili
 
-🌐 **Live website:** https://xiangzongyou.com/airlink-intelligence/
+🌐 **Live website:** https://xiangzongyou.com/airlink-intelligence/ · trip planner: https://xiangzongyou.com/airlink-intelligence/planner.html
 
 ## What this project asks
 
 Which airport closures mainly cause detours, and which leave destinations unreachable? Can a closure look minor
-nationwide but be severe for one region? How many travelers does a closure affect? We model the US domestic airline
-network in 2014 and simulate airport closures, using three public data sources.
+nationwide but be severe for one region? How many travelers does a closure affect, and how do they react while
+airports are closed and after they reopen? We model the US domestic airline network in 2014 and simulate airport
+closures, using public data sources.
 
 ## Data sources
 
 | Source | What it contains | How we use it |
 |---|---|---|
 | [OpenFlights](https://github.com/jpatokal/openflights) `routes.dat` (June 2014 snapshot), `airports.dat`, `airports-extended.dat` | Nonstop routes with the airlines that fly them; airport names, locations and elevations | The network: 605 airports and 2,883 routes. All network results and the website map |
-| [BTS T-100 Domestic Segment](https://www.transtats.bts.gov/DataIndex.asp), all carriers, 2014 | Passengers, seats and flights on every nonstop route, every month | Checks the network against official route counts |
-| [BTS Airline Origin and Destination Survey (DB1B)](https://www.transtats.bts.gov/DataIndex.asp), Market table, April–June 2014 | A 10% sample of domestic tickets: each traveler's origin, destination and connecting airports | Traveler counts on the website |
+| [BTS T-100 Domestic Segment](https://www.transtats.bts.gov/DataIndex.asp), all carriers, 2014 | Passengers, seats and flights on every nonstop route, every month | Checks the network against official route counts; empty seats per route for the traveler model |
+| [BTS Airline Origin and Destination Survey (DB1B)](https://www.transtats.bts.gov/DataIndex.asp), Market table, April–June 2014 | A 10% sample of domestic tickets: each traveler's origin, destination and connecting airports | Traveler counts and the traveler model on the website |
+| [Amtrak GTFS](https://content.amtrak.com/content/gtfs/GTFS.zip) (Nov 2026) and [UIUC Intercity Bus GTFS](https://github.com/UTEL-UIUC/intercity-bus-gtfs) (2025) | Train and intercity bus stops and schedules | Train and bus options in the trip planner |
 
 ## Findings so far
 
@@ -39,6 +41,11 @@ network in 2014 and simulate airport closures, using three public data sources.
   connection, 2% with two or more. Hubs carry many people who never leave the airport: 58% of travelers using
   Charlotte and 49% using Atlanta only change planes there. Closing Atlanta alone leaves about 73,500 travelers a day
   unable to travel and 65,300 more forced to reroute.
+- **Recovery** (traveler model, airports closed 2 days, default settings). Closing Atlanta affects about 277,500 trips;
+  about 85,500 rebook right away and most of the rest fly after waiting, and the backlog clears by day 5. When the five
+  Southeast hubs (ATL, CLT, MCO, MIA, TPA) close together, reopening them all at once loses the fewest trips; if they
+  must reopen one per day, reopening the airport with the most travelers waiting first loses about 14% fewer trips
+  than reopening by betweenness.
 - **Backup airport pairs** (side result). 23 pairs where closing either airport alone keeps everyone connected but
   closing both cuts someone off; most are small Alaska communities, and T-100 shows most Alaska cases are OpenFlights
   gaps. Two Lower 48 cases hold up fully: Cincinnati + Lunken (Morristown, NJ) and San Diego + Burbank (Imperial, CA).
@@ -47,13 +54,15 @@ network in 2014 and simulate airport closures, using three public data sources.
 
 | Path | What it is |
 |---|---|
-| `index.html` | The interactive website (one file; open it in any browser, or via GitHub Pages) |
-| `airlink_app/` | The same demo as a Python/Streamlit app |
+| `index.html`, `planner.html` | The website and the trip planner, Version 1.7 (copies of the files in `website/`, served by GitHub Pages) |
+| `website/` | Everything for the website: the pages, their source code and data, and the build scripts (see `website/README.md`) |
+| `airlink_app/` | An earlier version of the demo as a Python/Streamlit app |
 | `analysis/` | Analysis scripts, figures and result tables (steps 0–6) |
 
 ## Running things yourself
 
-**Website:** open `index.html` in a browser (needs internet for the map library and font).
+**Website:** open `index.html` (or `website/index.html`) in a browser (needs internet for the map library and font).
+To rebuild it, see `website/README.md`.
 
 **Streamlit app** (Python 3.9+):
 ```
@@ -102,9 +111,14 @@ Both BTS tables come from https://www.transtats.bts.gov/DataIndex.asp. Put the d
   2014, such as Dallas Love Field's long-distance flights from October, are not in the network.
 - OpenFlights lacks a few real routes, such as Unalaska–Anchorage, and some small-carrier airline names are
   unreliable. Codeshare records are kept and merged into one link per airport pair.
-- The website's traveler counts assume rerouted travelers find seats; flight capacity is not modeled.
+- The simulator's traveler counts assume rerouted travelers find seats. The traveler model adds seat limits (June 2014
+  empty seats), but it is a rough illustration, not a forecast: DB1B combines both directions of each airport pair,
+  so the model splits them half each way, and driving uses straight-line distance × 1.2.
+- The trip planner gives estimates, not timetables, and mixes the 2014 flight network with 2025–2026 train and bus
+  schedules.
 
 ## Credits
 
 Route and airport data: OpenFlights. Passenger and ticket data: U.S. Bureau of Transportation Statistics (T-100,
-DB1B). Map outlines: `us-atlas` and `world-atlas` (derived from US Census and Natural Earth data). Charts and maps: D3.
+DB1B). Train and bus schedules: Amtrak GTFS and the UIUC Intercity Bus GTFS (UTEL, University of Illinois). Map
+outlines: `us-atlas` and `world-atlas` (derived from US Census and Natural Earth data). Charts and maps: D3.

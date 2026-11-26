@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AirLink Trip Planner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* layout: trip form and ranked plans on the left, the chosen plan drawn on a map on the right */
+:root{
+  --bg:#fffdf6; --surface:#ffffff; --surface-2:#fff6cc; --text:#1b2a4a; --muted:#5d6b85; --border:#ece4c8;
+  --accent:#7c3aed; --accent-soft:#efe7ff; --accent-deep:#5b21b6; --red:#ff3b30; --red-soft:#ffe2df; --red-ink:#9b1c13;
+  --drive:#d97800; --drive-soft:#fff0d6; --green:#16a765; --green-soft:#dcf7e7; --green-ink:#0b5c35;
+  --water:#a8dcff; --land:#fdf3d0; --landline:#ffffff; --dot:#8fa3c7;
+  --shadow:0 2px 0 rgba(27,42,74,.06), 0 8px 24px rgba(27,42,74,.06);
+  --font:"Nunito","Arial Rounded MT Bold","Trebuchet MS",Verdana,sans-serif;
+  color-scheme:light; box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#14182b; --surface:#1d2238; --surface-2:#262c48; --text:#f2f4ff; --muted:#aab3d1; --border:#323a5c;
+    --accent:#a78bfa; --accent-soft:#2e2752; --accent-deep:#6d4fd6; --red:#ff6b61; --red-soft:#4a2320; --red-ink:#ffc9c4;
+    --drive:#ffb04a; --drive-soft:#45331a; --green:#3ecf8e; --green-soft:#173d2c; --green-ink:#b9f3d6;
+    --water:#1b2a4a; --land:#2b3355; --landline:#1d2238; --dot:#6f7fa8; --shadow:none; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#14182b; --surface:#1d2238; --surface-2:#262c48; --text:#f2f4ff; --muted:#aab3d1; --border:#323a5c;
+  --accent:#a78bfa; --accent-soft:#2e2752; --accent-deep:#6d4fd6; --red:#ff6b61; --red-soft:#4a2320; --red-ink:#ffc9c4;
+  --drive:#ffb04a; --drive-soft:#45331a; --green:#3ecf8e; --green-soft:#173d2c; --green-ink:#b9f3d6;
+  --water:#1b2a4a; --land:#2b3355; --landline:#1d2238; --dot:#6f7fa8; --shadow:none; color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.5}
+h1,h2,h3,p{margin:0}
+button,input{font:inherit;color:inherit}
+.app{max-width:1400px;margin:0 auto;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:grid;gap:20px;grid-template-columns:minmax(0,440px) minmax(0,1fr);grid-template-areas:"top top" "form map" "opts map"}
+@media (max-width:900px){.app{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "form" "map" "opts"}}
+header{grid-area:top;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{width:46px;height:46px;border-radius:14px;background:var(--accent);display:grid;place-items:center;box-shadow:0 4px 0 var(--accent-deep)}
+header h1{font-size:26px;font-weight:900;line-height:1.2}
+header p{color:var(--muted);font-size:14px}
+.back{margin-left:auto}
+.card{background:var(--surface);border:2px solid var(--border);border-radius:18px;padding:16px;box-shadow:var(--shadow);min-width:0}
+#formCard{grid-area:form;display:flex;flex-direction:column;gap:14px}
+#optsWrap{grid-area:opts;display:flex;flex-direction:column;gap:12px;min-width:0}
+#mapCard{grid-area:map;padding:0;overflow:hidden;background:var(--water);align-self:start;position:sticky;top:calc(12px + env(safe-area-inset-top,0px))}
+@media (max-width:900px){#mapCard{position:static}}
+#map{display:block;width:100%;height:auto;touch-action:none;cursor:grab}
+.lab{font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between;gap:8px}
+.lab b{color:var(--accent);text-transform:none;letter-spacing:0;font-size:14px}
+.row{display:flex;gap:6px;align-items:end}
+.row > div{flex:1;min-width:0}
+input[type=text]{width:100%;border:2px solid var(--border);background:var(--surface);border-radius:12px;padding:8px 10px}
+input[type=text]:focus{outline:none;border-color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.btn{border:2px solid var(--border);background:var(--surface);border-radius:12px;padding:6px 12px;font-weight:800;cursor:pointer;white-space:nowrap;text-decoration:none;color:var(--text);display:inline-block}
+.btn:hover{border-color:var(--accent)}
+.btn:focus-visible,.opt:focus-visible,.chip button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn.danger{background:var(--red);border-color:var(--red);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--red-soft);color:var(--red-ink);border-radius:999px;padding:3px 4px 3px 10px;font-weight:800;font-size:13px}
+.chip button{border:0;background:transparent;color:inherit;border-radius:999px;width:22px;height:22px;cursor:pointer;font-weight:900;line-height:1}
+.hint{color:var(--muted);font-size:13px}
+.status{border-radius:14px;padding:10px 12px;font-weight:700}
+.status.bad{background:var(--red-soft);color:var(--red-ink)}
+.status.ok{background:var(--green-soft);color:var(--green-ink)}
+.opt{display:block;width:100%;text-align:left;background:var(--surface);border:2px solid var(--border);border-radius:18px;padding:14px 16px;cursor:pointer;box-shadow:var(--shadow)}
+.opt:hover{border-color:var(--accent)}
+.opt[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.opt .head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.opt .time{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}
+.opt .sum{font-weight:800}
+.opt .diff{color:var(--muted);font-size:13px}
+.tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:800;background:var(--green-soft);color:var(--green-ink);margin-left:6px;vertical-align:2px}
+.tag.warn{background:var(--drive-soft);color:var(--drive)}
+.steps{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;font-size:14px}
+.steps li{display:grid;grid-template-columns:66px minmax(0,1fr);gap:8px;align-items:start}
+.mode{border-radius:8px;padding:1px 0;text-align:center;font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.04em}
+.mode.fly{background:var(--accent);color:#fff}
+.mode.drive{background:var(--drive-soft);color:var(--drive);border:1.5px dashed var(--drive)}
+.mode.wait{background:var(--surface-2);color:var(--muted)}
+.mode.train{background:var(--green);color:#fff}
+.mode.bus{background:var(--green-soft);color:var(--green-ink);border:1.5px solid var(--green)}
+.seg{display:flex;border:2px solid var(--border);border-radius:12px;overflow:hidden}
+.seg button{flex:1;border:0;background:var(--surface);padding:6px 8px;font-weight:800;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.seg button:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.steps small{color:var(--muted)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;padding:8px 12px;background:var(--surface);font-size:13px;font-weight:700;border-top:2px solid var(--border)}
+.legend i{display:inline-block;width:22px;height:0;vertical-align:middle;margin-right:6px;border-top:3px solid var(--accent)}
+.legend i.d{border-top:3px dashed var(--drive)}
+.legend i.t{border-top:3px solid var(--green)}
+.legend i.x{width:11px;height:11px;border:0;border-radius:50%;background:var(--red)}
+footer{grid-area:auto;grid-column:1/-1;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24"><path fill="#fff" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg></div>
+    <div>
+      <h1>AirLink Trip Planner</h1>
+      <p>Another way to get there when an airport is closed · 2014 US flight network</p>
+    </div>
+    <a class="btn back" href="index.html">← Network map</a>
+  </header>
+
+  <section class="card" id="formCard">
+    <div class="row">
+      <div><div class="lab"><label for="fromInput">From</label></div><input type="text" id="fromInput" list="airportList" autocomplete="off" placeholder="Code or city, e.g. MCO"></div>
+      <button class="btn" id="swapBtn" title="Swap from and to" aria-label="Swap from and to">⇄</button>
+      <div><div class="lab"><label for="toInput">To</label></div><input type="text" id="toInput" list="airportList" autocomplete="off" placeholder="Code or city, e.g. ORD"></div>
+    </div>
+    <div>
+      <div class="lab"><label for="closeInput">Closed airports</label></div>
+      <div class="chips" id="chips"></div>
+      <p class="hint" id="syncNote" hidden style="margin:-2px 0 8px">Linked to the network map: airports closed or reopened there or here change in both places.</p>
+      <div class="row"><div><input type="text" id="closeInput" list="airportList" autocomplete="off" placeholder="Add a closed airport"></div>
+        <button class="btn danger" id="closeBtn">Close</button></div>
+    </div>
+    <div>
+      <div class="lab"><span id="groundLab">On the ground</span></div>
+      <div class="seg" role="group" aria-labelledby="groundLab"><button data-g="car" aria-pressed="true">Car</button><button data-g="transit" aria-pressed="false">Train &amp; bus</button></div>
+    </div>
+    <div>
+      <div class="lab"><label for="radius" id="radiusLab">Drive to another airport</label><b id="radiusVal"></b></div>
+      <input type="range" id="radius" min="50" max="400" step="25" value="200">
+    </div>
+    <datalist id="airportList"></datalist>
+  </section>
+
+  <section class="card" id="mapCard">
+    <svg id="map" viewBox="0 0 900 560" role="img" aria-label="Map of the chosen plan"></svg>
+    <div class="legend"><span><i></i>Flight</span><span><i class="d"></i>Drive (straight line, not the real road)</span><span><i class="t"></i>Train or bus</span><span><i class="x"></i>Closed airport</span></div>
+  </section>
+
+  <div id="optsWrap"></div>
+
+  <footer>Flights are the nonstop routes of June 2014 (OpenFlights), with seats from BTS T-100. Times are estimates, not schedules: flying at about 460 mph
+    plus 35 minutes per flight, 1 h 15 per connection, 2 hours for check-in and leaving the airport, and driving at about 52 mph over 1.2 × the straight-line
+    distance (Lower 48 only). Trains are Amtrak's published schedule (GTFS, November 2026) and buses are the UIUC Intercity Bus GTFS (2025, about 70 operators),
+    so ground options mix today's trains and buses with 2014 flights. Ground times are the scheduled ride times plus 20 minutes at the first station and 45 minutes per change,
+    and assume you catch a departure: check the timetable, as some routes run once a day. AirLink Intelligence · CAP 6318 team project.</footer>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script type="application/json" id="pdata">__PDATA__</script>
+<script type="application/json" id="states">__STATES__</script>
+<script type="application/json" id="ground">__GROUND__</script>
+<script>
+"use strict";
+(function () {
+  const D = JSON.parse(document.getElementById("pdata").textContent);
+  const ST = JSON.parse(document.getElementById("states").textContent);
+  const REG = ["Lower 48", "Alaska", "Hawaii"];
+  const AP = D.a.map((a, i) => ({ i, iata: a[0], name: a[1], city: a[2], reg: a[3], lat: a[4], lon: a[5], degree: a[6] }));
+  const N = AP.length, BY = {}; AP.forEach(a => (BY[a.iata] = a));
+  const adj = Array.from({ length: N }, () => []), leg = new Map();
+  for (let k = 0; k < D.r.length / 2; k++) { const s = D.r[2 * k], d = D.r[2 * k + 1]; adj[s].push(d); adj[d].push(s); leg.set(s * N + d, k); leg.set(d * N + s, k); }
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const fmt = d3.format(",");
+  function gc(a, b) {
+    const r = Math.PI / 180, dp = (b.lat - a.lat) * r, dl = (b.lon - a.lon) * r;
+    const h = Math.sin(dp / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dl / 2) ** 2;
+    return 2 * 3958.8 * Math.asin(Math.sqrt(h));
+  }
+  const road = (i, j) => 1.2 * gc(AP[i], AP[j]);
+  const driveH = mi => mi / 52, flyH = mi => mi / 460 + 0.58;
+  const CONN = 1.25, AIRPORT = 2;
+  const hm = h => { const m = Math.round(h * 12) * 5, H = Math.floor(m / 60), M = m % 60; return (H ? H + " h" : "") + (H && M ? " " : "") + (M || !H ? M + " min" : ""); };
+
+  // best flight itineraries (up to two connections) between two open airports
+  function itins(u, v, c) {
+    if (c[u] || c[v] || u === v) return [];
+    const out = [], direct = gc(AP[u], AP[v]), lim = 2.2 * direct + 400, m = (x, y) => gc(AP[x], AP[y]);
+    const add = p => { let mi = 0, t = AIRPORT + CONN * (p.length - 2);
+      for (let k = 0; k + 1 < p.length; k++) { const d = m(p[k], p[k + 1]); mi += d; t += flyH(d); }
+      if (mi <= lim) out.push({ path: p, air: t, miles: mi }); };
+    if (leg.has(u * N + v)) add([u, v]);
+    for (const h of adj[u]) if (h !== v && !c[h] && leg.has(h * N + v)) add([u, h, v]);
+    for (const h1 of adj[u]) { if (h1 === v || c[h1]) continue;
+      for (const h2 of adj[v]) if (h2 !== u && h2 !== h1 && !c[h2] && leg.has(h1 * N + h2)) add([u, h1, h2, v]); }
+    return out.sort((a, b) => a.air - b.air).slice(0, 3);
+  }
+  function near(x, c, R) {
+    if (AP[x].reg !== 0) return [];
+    const L = [];
+    for (let y = 0; y < N; y++) { if (y === x || c[y] || AP[y].reg !== 0) continue; const mi = road(x, y); if (mi <= R) L.push({ i: y, mi }); }
+    return L.sort((a, b) => a.mi - b.mi).slice(0, 14);
+  }
+  // ---------- trains and intercity buses ----------
+  // Amtrak (GTFS, Nov 2026) and intercity buses (UIUC Intercity Bus GTFS, 2025). Each edge is one hop of a scheduled trip:
+  // [from stop, to stop, ride minutes, departures a week, service, mode 1 train / 2 bus / 3 walk]. Timetables are not modelled:
+  // a trip assumes you catch a departure, plus 20 min at the first station and 45 min for each change of train or bus.
+  const GR = JSON.parse(document.getElementById("ground").textContent);
+  const GS = GR.s.map(s => ({ name: s[0], lat: s[1], lon: s[2] })), GN = GS.length, NS = GR.n.length + 1, WALK = GR.n.length;
+  const gF = Array.from({ length: GN }, () => []), gB = Array.from({ length: GN }, () => []);
+  for (let k = 0; k < GR.e.length; k += 6) { const e = { a: GR.e[k], b: GR.e[k + 1], m: GR.e[k + 2], w: GR.e[k + 3], sv: GR.e[k + 5] === 3 ? WALK : GR.e[k + 4], mode: GR.e[k + 5] };
+    gF[e.a].push(e); gB[e.b].push(e); }
+  // a stretch of Amtrak track can carry several routes ("Amtrak Northeast Regional/Acela"): staying on a train that shares a route is not a change
+  const RS = GR.n.map(n => n.startsWith("Amtrak ") ? n.slice(7).split("/") : [n]);
+  const same = (a, b) => a === b || (a !== WALK && b !== WALK && RS[a].some(r => RS[b].includes(r)));
+  const ACC = 25, BOARD = 20, CHANGE = 45, taxiH = d => driveH(1.2 * d);
+  const access = p => { const L = []; for (let s = 0; s < GN; s++) { const d = gc(p, GS[s]); if (d <= ACC) L.push({ s, d }); } return L; };
+  // Dijkstra over (stop, service) states, from a point (forward) or back from a point (rev); minutes
+  function gsearch(p, rev) {
+    const best = new Map(), pred = new Map(), heap = [];
+    const push = (t, key) => { heap.push([t, key]); let i = heap.length - 1; while (i) { const j = (i - 1) >> 1; if (heap[j][0] <= heap[i][0]) break; [heap[i], heap[j]] = [heap[j], heap[i]]; i = j; } };
+    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0;
+      for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[i], heap[m]] = [heap[m], heap[i]]; i = m; } } return top; };
+    const relax = (key, t, from, e) => { if (t < (best.has(key) ? best.get(key) : Infinity)) { best.set(key, t); pred.set(key, [from, e]); push(t, key); } };
+    for (const { s, d } of access(p)) relax(s * NS + WALK, taxiH(d) * 60 + BOARD, -1, d);
+    const stopBest = new Float64Array(GN).fill(Infinity), stopKey = new Int32Array(GN).fill(-1);
+    while (heap.length) {
+      const [t, key] = pop(); if (t > best.get(key)) continue;
+      const s = Math.floor(key / NS), sv = key % NS;
+      if (t < stopBest[s]) { stopBest[s] = t; stopKey[s] = key; }
+      if (t > 60 * 40) continue;
+      for (const e of (rev ? gB : gF)[s]) { const nx = rev ? e.a : e.b;
+        const pen = e.sv === WALK || sv === WALK || same(e.sv, sv) ? 0 : CHANGE;
+        relax(nx * NS + e.sv, t + e.m + pen, key, e); }
+    }
+    return { best, pred, stopBest, stopKey, rev };
+  }
+  // best ground trip from the searched point to point q: hours and legs grouped by service
+  function gto(R, q) {
+    let bt = Infinity, bs = -1, bd = 0;
+    for (const { s, d } of access(q)) { const t = R.stopBest[s] + taxiH(d) * 60; if (t < bt) { bt = t; bs = s; bd = d; } }
+    if (bs < 0) return null;
+    const chain = []; let key = R.stopKey[bs], first = 0;
+    while (key >= 0) { const [from, e] = R.pred.get(key); if (from < 0) { first = e; break; } chain.push({ e, at: Math.floor(key / NS) }); key = from; }
+    if (!R.rev) chain.reverse();
+    const hops = chain.map(c => c.e), legs = [];
+    for (const e of hops) { const L = legs[legs.length - 1], r = e.sv === WALK ? null : RS[e.sv];
+      const keep = L && L.mode !== 3 && e.mode !== 3 && L.r.filter(x => r.includes(x));
+      if (keep && keep.length) { L.r = keep; L.m += e.m; L.w = Math.min(L.w, e.w); L.to = e.b; L.stops.push(e.b); }
+      else legs.push({ r: r || [], mode: e.mode, from: e.a, to: e.b, m: e.m, w: e.w, stops: [e.a, e.b], amtrak: !!r && GR.n[e.sv].startsWith("Amtrak ") }); }
+    const ride = legs.filter(l => l.mode !== 3);
+    if (!ride.length) return null;
+    const startD = R.rev ? bd : first, endD = R.rev ? first : bd;
+    return { h: bt / 60, legs, startD, endD, minW: Math.min(...ride.map(l => l.w)) };
+  }
+  const apPt = i => ({ lat: AP[i].lat, lon: AP[i].lon });
+
+  const ZERO = new Uint8Array(N);
+  function plan(S) {
+    const c = new Uint8Array(N); S.closed.forEach(i => (c[i] = 1));
+    const O = S.from, T = S.to, usual = itins(O, T, ZERO)[0] || null;
+    const hit = c[O] || c[T] || (usual && usual.path.some(x => c[x]));
+    const transit = S.ground === "transit", L48 = AP[O].reg === 0 && AP[T].reg === 0;
+    const RO = AP[O].reg === 0 ? gsearch(apPt(O), false) : null, RT = AP[T].reg === 0 ? gsearch(apPt(T), true) : null;
+    // how to reach another airport: by car, or (Train & bus) by a short taxi or by train/bus
+    const legTo = (x, cand, R) => { if (cand.mi === 0) return { i: cand.i, mi: 0, h: 0 };
+      if (!transit) return { i: cand.i, mi: cand.mi, h: driveH(cand.mi), car: true };
+      const g = R && gto(R, apPt(cand.i)), taxi = cand.mi <= 30 ? driveH(cand.mi) : Infinity;
+      if (taxi <= (g ? g.h : Infinity)) return taxi < Infinity ? { i: cand.i, mi: cand.mi, h: taxi, taxi: true } : null;
+      return { i: cand.i, mi: cand.mi, h: g.h, g }; };
+    const build = (starts, ends) => { const L = [];
+      for (const s of starts) for (const t of ends) { if (s.i === t.i) continue;
+        for (const it of itins(s.i, t.i, c)) L.push({ pre: s, post: t, path: it.path, air: it.air, total: s.h + it.air + t.h }); }
+      return L; };
+    const near2 = (x, R) => near(x, c, S.radius).map(n => legTo(x, n, R)).filter(Boolean);
+    let starts = c[O] ? near2(O, RO) : [{ i: O, mi: 0, h: 0 }], ends = c[T] ? near2(T, RT) : [{ i: T, mi: 0, h: 0 }];
+    let opts = build(starts, ends);
+    if (!opts.length && !c[O] && !c[T]) opts = build(starts.concat(near2(O, RO)), ends.concat(near2(T, RT)));
+    opts.sort((a, b) => a.total - b.total);
+    const seen = new Map(), pick = [];
+    for (const o of opts) { const key = o.pre.i + "-" + o.post.i, n = seen.get(key) || 0; if (n >= 1 && pick.length) { if (n >= 2) continue; }
+      seen.set(key, n + 1); pick.push(o); if (pick.length === 4) break; }
+    if (L48 && O !== T) { const mi = road(O, T);
+      if (!transit && (mi <= 900 || !pick.length)) pick.push({ driveOnly: true, miles: mi, total: driveH(mi) });
+      const g = RO && gto(RO, apPt(T));
+      if (g && g.h <= 40 && (g.h <= 30 || !pick.length)) pick.push({ groundOnly: true, g, total: g.h }); }
+    pick.sort((a, b) => a.total - b.total);
+    return { c, usual, hit, opts: pick };
+  }
+  window.__planner = { plan, BY, AP, GS, GR };
+
+  // ---------- airports closed on the network map (index.html saves them; same site only) ----------
+  // closures changed here go back to the network map too (only when the person changes them, never the example)
+  function toMap() { synced = true; const c = S.closed.map(i => AP[i].iata).join(",");
+    try { if (c !== fromMap()) localStorage.setItem("airlink.closed", JSON.stringify({ closed: c, t: Date.now() })); } catch (e) { /* storage off */ } }
+  function fromMap() { try { const raw = JSON.parse(localStorage.getItem("airlink.closed") || "null"); return raw ? raw.closed : ""; } catch (e) { return ""; } }
+  // ---------- state ----------
+  const S = { from: BY.MCO.i, to: BY.ORD.i, closed: [BY.MCO.i], radius: 200, pick: 0, ground: "car" };
+  let example = true, synced = false;
+  const codes = s => (s || "").split(",").map(x => BY[x.trim().toUpperCase()]).filter(Boolean).map(a => a.i);
+  try {
+    const q = new URLSearchParams(location.search); let cl = codes(q.get("closed"));
+    if (!q.get("closed")) { cl = codes(fromMap()); synced = cl.length > 0; }      // no closures in the link: use the ones closed on the network map
+    const f = codes(q.get("from"))[0], t = codes(q.get("to"))[0]; if (q.get("ground") === "transit") S.ground = "transit";
+    if (cl.length || f !== undefined || t !== undefined) {
+      example = false; S.closed = cl;
+      S.from = f !== undefined ? f : cl.length ? cl[0] : BY.MCO.i;
+      S.to = t !== undefined ? t : S.from === BY.ORD.i ? BY.ATL.i : BY.ORD.i;
+    }
+  } catch (e) { /* keep the example */ }
+
+  // ---------- map ----------
+  const svg = d3.select("#map"), g = svg.append("g");
+  const fc = topojson.feature(ST, ST.objects[Object.keys(ST.objects)[0]]);
+  const proj = d3.geoAlbersUsa().fitExtent([[10, 10], [890, 550]], fc), path = d3.geoPath(proj);
+  g.append("g").selectAll("path").data(fc.features).join("path").attr("d", path).attr("fill", "var(--land)").attr("stroke", "var(--landline)")
+    .attr("stroke-width", 1.2).attr("vector-effect", "non-scaling-stroke");
+  const pos = AP.map(a => proj([a.lon, a.lat]));
+  const gDots = g.append("g"), gLines = g.append("g"), gMarks = g.append("g"), gLabels = g.append("g");
+  gDots.selectAll("circle").data(AP.filter(a => pos[a.i])).join("circle").attr("cx", a => pos[a.i][0]).attr("cy", a => pos[a.i][1]).attr("fill", "var(--dot)").attr("opacity", .55);
+  let K = 1;
+  const still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function rescale() {
+    gDots.selectAll("circle").attr("r", 1.6 / Math.sqrt(K));
+    gMarks.selectAll("circle").attr("r", d => (d.big ? 7 : 5) / K).attr("stroke-width", 2 / K);
+    gLabels.selectAll("text").attr("font-size", 13 / K).attr("stroke-width", 3.5 / K).attr("x", d => pos[d.i][0] + 9 / K).attr("y", d => pos[d.i][1] - 8 / K);
+  }
+  const zoom = d3.zoom().scaleExtent([1, 14]).on("zoom", e => { g.attr("transform", e.transform); K = e.transform.k; rescale(); });
+  svg.call(zoom);
+  let gpts = [];
+  function fit(pts) {
+    const P = pts.filter(Boolean); if (!P.length) return;
+    const x0 = d3.min(P, p => p[0]), x1 = d3.max(P, p => p[0]), y0 = d3.min(P, p => p[1]), y1 = d3.max(P, p => p[1]);
+    const k = Math.max(1, Math.min(14, 0.8 / Math.max((x1 - x0) / 900, (y1 - y0) / 560, 0.02)));
+    const t = d3.zoomIdentity.translate(450, 280).scale(k).translate(-(x0 + x1) / 2, -(y0 + y1) / 2);
+    (still ? svg : svg.transition().duration(450)).call(zoom.transform, t);
+  }
+  function drawMap(res) {
+    const o = res.opts[S.pick], lines = [], marks = new Map(), P = i => [AP[i].lon, AP[i].lat];
+    const gLine = (g, a, b) => { const st = g.legs.map(l => l.stops).flat(), xy = s => [GS[s].lon, GS[s].lat];
+      lines.push([[a, xy(st[0])], "drive"]);
+      for (const l of g.legs) lines.push([l.stops.map(xy), l.mode === 3 ? "drive" : "ground"]);
+      lines.push([[xy(st[st.length - 1]), b], "drive"]); };
+    S.closed.forEach(i => marks.set(i, { i, kind: "closed" }));
+    const mark = (i, kind, big) => { if (!marks.has(i) || marks.get(i).kind !== "closed") marks.set(i, { i, kind, big }); else marks.get(i).big = big; };
+    mark(S.from, "end", true); mark(S.to, "end", true);
+    if (o) {
+      if (o.driveOnly) lines.push([[P(S.from), P(S.to)], "drive"]);
+      else if (o.groundOnly) gLine(o.g, P(S.from), P(S.to));
+      else {
+        const side = (x, a, b) => x.g ? gLine(x.g, a, b) : lines.push([[a, b], "drive"]);
+        if (o.pre.i !== S.from) side(o.pre, P(S.from), P(o.pre.i));
+        for (let k = 0; k + 1 < o.path.length; k++) lines.push([[P(o.path[k]), P(o.path[k + 1])], "fly"]);
+        if (o.post.i !== S.to) side(o.post, P(o.post.i), P(S.to));
+        o.path.forEach(i => mark(i, "stop"));
+      }
+    }
+    const ln = d3.line(), ok = lines.map(l => [l[0].map(q => proj(q)).filter(Boolean), l[1]]).filter(l => l[0].length > 1);
+    gLines.selectAll("path").data(ok).join("path").attr("d", l => ln(l[0])).attr("fill", "none")
+      .attr("stroke", l => (l[1] === "fly" ? "var(--accent)" : l[1] === "ground" ? "var(--green)" : "var(--drive)")).attr("stroke-width", 3.5).attr("stroke-linecap", "round").attr("stroke-linejoin", "round")
+      .attr("stroke-dasharray", l => (l[1] === "drive" ? "2 7" : null)).attr("vector-effect", "non-scaling-stroke");
+    gpts = ok.map(l => l[0]).flat();
+    const M = [...marks.values()].filter(d => pos[d.i]);
+    gMarks.selectAll("circle").data(M, d => d.i).join("circle").attr("cx", d => pos[d.i][0]).attr("cy", d => pos[d.i][1])
+      .attr("fill", d => (d.kind === "closed" ? "var(--red)" : d.kind === "end" ? "var(--text)" : "var(--accent)")).attr("stroke", "var(--surface)");
+    gLabels.selectAll("text").data(M, d => d.i).join("text").text(d => AP[d.i].iata + (d.kind === "closed" ? " closed" : ""))
+      .attr("font-weight", 900).attr("fill", d => (d.kind === "closed" ? "var(--red-ink)" : "var(--text)")).attr("stroke", "var(--surface)").attr("paint-order", "stroke").attr("font-family", "var(--font)");
+    rescale(); fit(M.filter(d => d.kind !== "closed" || d.i === S.from || d.i === S.to).map(d => pos[d.i]).concat(gpts));
+  }
+
+  // ---------- panels ----------
+  const label = a => `${a.iata} · ${a.city}`;
+  document.getElementById("airportList").innerHTML = AP.slice().sort((a, b) => a.iata.localeCompare(b.iata)).map(a => `<option value="${esc(label(a))} (${esc(a.name)})"></option>`).join("");
+  function parse(v) {
+    v = (v || "").trim(); if (!v) return null;
+    const code = v.slice(0, 3).toUpperCase();
+    if (BY[code] && (v.length === 3 || v[3] === " ")) return BY[code].i;
+    const low = v.toLowerCase(), hit = AP.filter(a => a.city.toLowerCase().startsWith(low)).sort((a, b) => b.degree - a.degree)[0] || AP.find(a => a.name.toLowerCase().includes(low));
+    return hit ? hit.i : null;
+  }
+  const seatsNote = (x, y) => { const s = D.s[leg.get(x * N + y)]; return s >= 1 ? `about ${fmt(Math.round(s / 10) * 10)} seats a day${s < 150 ? " · few seats" : ""}` : "seats unknown"; };
+  const via = p => (p.length === 2 ? "nonstop" : "via " + p.slice(1, -1).map(i => AP[i].iata).join(" and "));
+  const li = (mode, word, main, sub) => `<li><span class="mode ${mode}">${word}</span><span>${main}${sub ? `<br><small>${sub}</small>` : ""}</span></li>`;
+  const freq = w => (w >= 14 ? `about ${Math.round(w / 7)} a day` : w >= 7 ? "about 1 a day" : `${w} a week`);
+  const mins = m => hm(m / 60), miles = d => `about ${fmt(Math.max(1, Math.round(1.2 * d)))} miles`;
+  // a train/bus trip from place a to place b, as steps
+  function gSteps(g, a, b) {
+    const L = [], first = g.legs[0].from, last = g.legs[g.legs.length - 1].to, nm = s => esc(GS[s].name);
+    if (g.startD > 0.3) L.push(li("drive", "Taxi", `${a} to ${nm(first)}`, `${miles(g.startD)} · ${hm(taxiH(g.startD))}`));
+    L.push(li("wait", "Station", `Be at ${nm(first)}`, "allow 20 min"));
+    let rode = false;
+    for (const l of g.legs) {
+      if (l.mode === 3) { L.push(li("wait", "Walk", `Walk to ${nm(l.to)}`, mins(l.m))); continue; }
+      if (rode) L.push(li("wait", "Change", `Change at ${nm(l.from)}`, "allow 45 min"));
+      rode = true;
+      const k = l.stops.length - 2, svc = (l.amtrak ? "Amtrak " : "") + l.r[0].replace("Amtrak ", "");
+      L.push(li(l.mode === 1 ? "train" : "bus", l.mode === 1 ? "Train" : "Bus", `<b>${esc(svc)}</b> · ${nm(l.from)} to ${nm(l.to)}`,
+        `${mins(l.m)} · ${k > 0 ? k + (k > 1 ? " stops" : " stop") + " on the way · " : ""}${freq(l.w)}${l.amtrak && l.r.length > 1 ? " (all trains on this stretch)" : ""}`));
+    }
+    if (g.endD > 0.3) L.push(li("drive", "Taxi", `${nm(last)} to ${b}`, `${miles(g.endD)} · ${hm(taxiH(g.endD))}`));
+    return L;
+  }
+  const side = (x, a, b, carWord) => x.g ? gSteps(x.g, a, b) : [li("drive", x.taxi ? "Taxi" : "Drive", carWord, `about ${fmt(Math.round(x.mi / 5) * 5)} miles · ${hm(x.h)}`)];
+  function stepsHtml(o) {
+    const L = [];
+    if (o.groundOnly) return `<ol class="steps">${gSteps(o.g, `${AP[S.from].iata} area`, `the ${AP[S.to].iata} area`).join("")}</ol>`;
+    if (o.driveOnly) return `<ol class="steps">${li("drive", "Drive", `${esc(AP[S.from].city)} to ${esc(AP[S.to].city)}`, `about ${fmt(Math.round(o.miles / 5) * 5)} miles · ${hm(driveH(o.miles))}`)}</ol>`;
+    if (o.pre.i !== S.from) L.push(...side(o.pre, `${AP[S.from].iata} area`, `<b>${AP[o.pre.i].iata}</b> airport`, `${AP[S.from].iata} area to <b>${AP[o.pre.i].iata}</b> ${esc(AP[o.pre.i].city)}`));
+    L.push(li("wait", "Airport", "Check in and security", "allow 1 h 30"));
+    for (let k = 0; k + 1 < o.path.length; k++) { const x = o.path[k], y = o.path[k + 1], mi = gc(AP[x], AP[y]);
+      if (k) L.push(li("wait", "Change", `Change planes in ${esc(AP[x].city)} (${AP[x].iata})`, "about 1 h 15"));
+      L.push(li("fly", "Fly", `<b>${AP[x].iata}</b> ${esc(AP[x].city)} to <b>${AP[y].iata}</b> ${esc(AP[y].city)}`, `${fmt(Math.round(mi / 5) * 5)} miles · ${hm(flyH(mi))} · ${seatsNote(x, y)}`)); }
+    if (o.post.i !== S.to) L.push(...side(o.post, `<b>${AP[o.post.i].iata}</b> airport`, `the ${AP[S.to].iata} area`, `<b>${AP[o.post.i].iata}</b> ${esc(AP[o.post.i].city)} to the ${AP[S.to].iata} area`));
+    return `<ol class="steps">${L.join("")}</ol>`;
+  }
+  function sumOf(o) {
+    if (o.driveOnly) return "Drive the whole way";
+    if (o.groundOnly) { const m = new Set(o.g.legs.filter(l => l.mode !== 3).map(l => l.mode)); return (m.size > 1 ? "Train and bus" : m.has(1) ? "Train" : "Bus") + " the whole way"; }
+    const how = x => (x.g ? (x.g.legs.some(l => l.mode === 1) ? "train" : "bus") : x.taxi ? "taxi" : "drive");
+    const a = o.pre.i !== S.from ? `${how(o.pre)[0].toUpperCase() + how(o.pre).slice(1)} to ${AP[o.pre.i].iata}, fly ` : "Fly ", b = o.post.i !== S.to ? ` to ${AP[o.post.i].iata}, then ${how(o.post)}` : "";
+    return a + via(o.path) + b;
+  }
+  let res = null;
+  function render() {
+    document.getElementById("fromInput").value = label(AP[S.from]); document.getElementById("toInput").value = label(AP[S.to]);
+    document.getElementById("radiusVal").textContent = "up to " + S.radius + " miles";
+    document.getElementById("radiusLab").textContent = S.ground === "car" ? "Drive to another airport" : "Other airports within";
+    document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.g === S.ground));
+    document.getElementById("chips").innerHTML = S.closed.length ? S.closed.map(i => `<span class="chip">${AP[i].iata} · ${esc(AP[i].city)}<button data-i="${i}" aria-label="Reopen ${AP[i].iata}">×</button></span>`).join("")
+      : `<span class="hint">None. Add one to see how the trip changes.</span>`;
+    document.getElementById("syncNote").hidden = !synced;
+    document.querySelectorAll("#chips button").forEach(b => b.onclick = () => { S.closed = S.closed.filter(i => i !== +b.dataset.i); toMap(); go(); });
+    const el = document.getElementById("optsWrap"), A = AP[S.from], B = AP[S.to];
+    if (S.from === S.to) { el.innerHTML = `<div class="status bad">Choose two different airports.</div>`; gLines.selectAll("path").remove(); return; }
+    res = plan(S); if (S.pick >= res.opts.length) S.pick = 0;
+    const u = res.usual, c = res.c, why = c[S.from] && c[S.to] ? `${A.iata} and ${B.iata} are closed` : c[S.from] ? `${A.iata} (${esc(A.city)}) is closed` : c[S.to] ? `${B.iata} (${esc(B.city)}) is closed`
+      : u ? `the usual connection in ${u.path.slice(1, -1).filter(x => c[x]).map(x => AP[x].iata).join(" and ")} is closed` : "";
+    let head = res.hit ? `<div class="status bad">${why[0].toUpperCase() + why.slice(1)}. ${res.opts.length ? "Here are other ways to get there, fastest first." : ""}</div>`
+      : `<div class="status ok">${S.closed.length ? "Your trip is not affected by these closures." : "No airports are closed."} ${u ? "Here is the usual trip and its alternatives." : ""}</div>`;
+    if (example) head += `<p class="hint">Example trip: Orlando to Chicago with Orlando closed. Change any field above.</p>`;
+    if (u) head += `<p class="hint">Usual trip: ${A.iata} to ${B.iata} ${via(u.path)}, about ${hm(u.air)} including 2 hours at the airports.</p>`;
+    if (!res.opts.length) {
+      const island = (c[S.from] && A.reg !== 0) || (c[S.to] && B.reg !== 0);
+      head += `<div class="card"><b>No plan found.</b><p class="hint">${island ? `There are no road alternatives in ${REG[c[S.from] && A.reg !== 0 ? A.reg : B.reg]} in this model, so the only option is to wait for the airport to reopen.`
+        : "Try a larger driving distance, or wait for the airport to reopen."}</p></div>`;
+    }
+    el.innerHTML = head + res.opts.map((o, n) => {
+      const d = u ? o.total - u.air : null, far = !o.driveOnly && !o.groundOnly && (o.pre.car || o.post.car), cs = far && o.pre.car && o.post.car;
+      return `<button class="opt" data-n="${n}" aria-pressed="${n === S.pick}">
+        <div class="head"><span class="sum">${sumOf(o)}${n === 0 ? `<span class="tag">Fastest</span>` : ""}${o.driveOnly || o.groundOnly ? `<span class="tag warn">No flight</span>` : ""}</span><span class="time">${hm(o.total)}</span></div>
+        <div class="diff">${d === null ? "" : Math.abs(d) < 0.09 ? "Same as the usual trip" : d > 0 ? hm(d) + " longer than the usual trip" : hm(-d) + " shorter than the usual trip"}${far ? " · needs a car at " + (cs ? "both ends" : o.pre.car ? "the start" : "the destination") : ""}${[o.g, o.pre && o.pre.g, o.post && o.post.g].some(g => g && g.minW < 14) ? " · some legs run only about once a day" : ""}</div>
+        ${stepsHtml(o)}</button>`; }).join("");
+    el.querySelectorAll(".opt").forEach(b => b.onclick = () => { S.pick = +b.dataset.n; el.querySelectorAll(".opt").forEach(x => x.setAttribute("aria-pressed", x === b)); drawMap(res); });
+    drawMap(res);
+  }
+  function go() { S.pick = 0; render(); }
+  const setEnd = (key, input) => { const i = parse(input.value); if (i === null) { input.value = label(AP[S[key]]); return; } example = false; S[key] = i; go(); };
+  const fi = document.getElementById("fromInput"), ti = document.getElementById("toInput"), ci = document.getElementById("closeInput");
+  fi.addEventListener("change", () => setEnd("from", fi)); ti.addEventListener("change", () => setEnd("to", ti));
+  [fi, ti].forEach(inp => inp.addEventListener("focus", () => inp.select()));
+  document.getElementById("swapBtn").onclick = () => { [S.from, S.to] = [S.to, S.from]; example = false; go(); };
+  const addClosed = () => { const i = parse(ci.value); if (i === null) { ci.select(); return; } if (!S.closed.includes(i)) S.closed.push(i); ci.value = ""; example = false; toMap(); go(); };
+  document.getElementById("closeBtn").onclick = addClosed; ci.addEventListener("keydown", e => { if (e.key === "Enter") addClosed(); });
+  document.getElementById("radius").value = S.radius;
+  document.querySelectorAll(".seg button").forEach(b => b.onclick = () => { S.ground = b.dataset.g; go(); });
+  document.getElementById("radius").addEventListener("input", e => { S.radius = +e.target.value; go(); });
+  // keep in step if the network map is open in another tab and its closures change
+  window.addEventListener("storage", e => { if (e.key !== "airlink.closed") return;
+    const c = codes(fromMap()); if (c.join() === S.closed.join()) return;
+    S.closed = c; synced = true; example = false; go(); });
+  render();
+})();
+</script>
+</body>
+</html>
