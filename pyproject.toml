@@ -1,0 +1,36 @@
+[project]
+name = "airlink-intelligence"
+version = "1.8.0"
+description = "CAP 6318 team project: robustness, accessibility and recovery in the US airport network (2014)."
+readme = "README.md"
+requires-python = ">=3.9,<3.10"
+authors = [
+    { name = "Trung Hieu Le" },
+    { name = "Zongyou Xiang" },
+    { name = "Sri Nikhil Jemili" },
+]
+# Exact versions the analysis notebook was run and checked with.
+dependencies = [
+    "networkx==3.2.1",
+    "pandas==2.3.3",
+    "numpy==2.0.2",
+    "scipy==1.13.1",
+    "scikit-learn==1.6.1",
+    "matplotlib==3.9.4",
+]
+
+[dependency-groups]
+# Run the notebook from the command line or open it in Jupyter.
+notebook = [
+    "ipykernel==6.31.0",
+    "nbclient==0.10.2",
+    "nbformat==5.10.4",
+]
+# Older step scripts in analysis/ (figure labels).
+legacy = [
+    "adjustText",
+]
+
+[tool.uv]
+package = false
+default-groups = ["notebook"]

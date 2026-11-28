@@ -6,7 +6,7 @@ CAP 6318 team project: robustness, accessibility, and recovery in the US airport
 **Robustness, accessibility, and recovery in the US airport network**
 CAP 6318 team project · Trung Hieu Le, Zongyou Xiang, Sri Nikhil Jemili
 
-🌐 **Live website:** https://xiangzongyou.com/airlink-intelligence/ · trip planner: https://xiangzongyou.com/airlink-intelligence/planner.html
+🌐 **Live website:** https://nikhiljemili.github.io/airlink-intelligence/ · trip planner: https://nikhiljemili.github.io/airlink-intelligence/planner.html
 
 ## What this project asks
 
@@ -34,7 +34,8 @@ closures, using public data sources.
   66 only cause detours, 475 change nothing for other airports.
 - **Regions.** Louvain community detection finds 13 communities (modularity Q = 0.385). In the Lower 48 they follow
   airline hub networks; in Alaska they follow geography. Some closures are small nationally but severe regionally:
-  closing Ketchikan loses 3.7% of US trips but cuts off 39% of Southeast Alaska's airports.
+  closing Ketchikan loses 3.7% of US trips but 42% of the trips that start in Southeast Alaska, and closing Kodiak
+  loses 3.7% of US trips but almost all (99.8%) of the trips that start on Kodiak Island.
 - **The network checks out.** 98.9% of our OpenFlights routes (2,851 of 2,883) appear in 2014 T-100, and 97.5% of
   T-100 passengers fly routes in our network.
 - **Travelers.** DB1B shows about 1.31 million domestic air trips a day in spring 2014: 67% nonstop, 31% with one
@@ -54,12 +55,18 @@ closures, using public data sources.
 
 | Path | What it is |
 |---|---|
-| `index.html`, `planner.html` | The website and the trip planner, Version 1.7 (copies of the files in `website/`, served by GitHub Pages) |
+| `index.html`, `planner.html` | The website and the trip planner, Version 1.8 (copies of the files in `website/`, served by GitHub Pages) |
+| `pyproject.toml`, `uv.lock` | The Python environment: Python 3.9 and the exact package versions the analysis was run with |
 | `website/` | Everything for the website: the pages, their source code and data, and the build scripts (see `website/README.md`) |
 | `airlink_app/` | An earlier version of the demo as a Python/Streamlit app |
 | `analysis/` | Analysis scripts, figures and result tables (steps 0–6) |
 
 ## Running things yourself
+
+**Environment:** install [uv](https://docs.astral.sh/uv/), then run `uv sync` in the repository root. It creates a
+Python 3.9 environment with the exact versions in `uv.lock` (networkx 3.2.1, pandas 2.3.3, numpy 2.0.2, scipy 1.13.1,
+scikit-learn 1.6.1, matplotlib 3.9.4, plus Jupyter's kernel). Run a notebook top to bottom with
+`uv run jupyter execute --inplace <notebook>.ipynb`. The older step scripts below also need `uv sync --group legacy`.
 
 **Website:** open `index.html` (or `website/index.html`) in a browser (needs internet for the map library and font).
 To rebuild it, see `website/README.md`.
