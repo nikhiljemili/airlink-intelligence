@@ -1,10 +1,10 @@
-"""Build website/index.html (v1.8): the v1.6 page with network data from the analysis notebook (src/base_v18.html, made by
-make_base.py) + data/seats.json +
+"""Build website/index.html (v1.9): the v1.6 page with network data from the analysis notebook (src/base_v19.html, made by
+make_base.py and make_base_v19.py) + data/seats.json +
 the traveler model, animated map and area closures (src/*.js). Usage: python3 tools/build_site.py"""
 import re, os
 HERE = os.path.dirname(os.path.abspath(__file__)); W = os.path.dirname(HERE)   # website/
 P = lambda *a: os.path.join(W, *a)
-s = open(P('src', 'base_v18.html'), encoding='utf-8').read()
+s = open(P('src', 'base_v19.html'), encoding='utf-8').read()
 eng = open(P('src', 'abm_engine.js'), encoding='utf-8').read(); ui = open(P('src', 'abm_ui.js'), encoding='utf-8').read()
 def rep(old, new):
     global s
@@ -130,6 +130,6 @@ rep("""<button class="btn" id="clearClosed">Reopen all airports</button>${ALL ? 
 """<button class="btn" id="clearClosed">Reopen all airports</button>${ALL ? "" : closeAllBtn()}
         ${ALL ? "" : `<a class="btn primary" id="planLink" style="text-decoration:none" href="planner.html?closed=${names.join(",")}">Plan a trip around these closures →</a>`}</div>`;
     syncPlanner();""")
-rep("CAP 6318 team project · Version 1.6</footer>", "CAP 6318 team project · Version 1.8</footer>")
+rep("CAP 6318 team project · Version 1.6</footer>", "CAP 6318 team project · Version 1.9</footer>")
 open(P('index.html'), 'w', encoding='utf-8', newline='').write(s)
 print('built index.html', len(s.encode('utf-8')), 'bytes')

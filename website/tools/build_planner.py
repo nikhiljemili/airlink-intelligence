@@ -1,9 +1,9 @@
-"""Build website/planner.html (trip planner) from src/planner_tpl.html + the airports and routes in src/base_v18.html +
+"""Build website/planner.html (trip planner) from src/planner_tpl.html + the airports and routes in src/base_v19.html +
 data/seats.json + data/ground.json. Usage: python3 tools/build_planner.py"""
 import re, json, os
 HERE = os.path.dirname(os.path.abspath(__file__)); W = os.path.dirname(HERE)   # website/
 P = lambda *a: os.path.join(W, *a)
-s = open(P('src', 'base_v18.html'), encoding='utf-8').read()
+s = open(P('src', 'base_v19.html'), encoding='utf-8').read()
 bl = {m.group(1): m.group(2) for m in re.finditer(r'<script type="application/json" id="(\w+)">(.*?)</script>', s, re.S)}
 D = json.loads(bl['data']); seats = json.load(open(P('data', 'seats.json'), encoding='utf-8'))['s']
 reg = {'Lower 48': 0, 'Alaska': 1}
