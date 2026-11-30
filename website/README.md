@@ -1,124 +1,75 @@
-# AirLink Intelligence website (Version 1.9)
+# Website
 
-Everything for the project website: the two pages, the code and data they are built from, and the scripts that build
-them. GitHub Pages serves this folder at https://nikhiljemili.github.io/airlink-intelligence/website/; the repository root
-has a small `index.html` that redirects there.
+This folder holds everything for the project website: the two pages, the code and data they are built from, and the scripts that build them. GitHub Pages serves this folder at https://nikhiljemili.github.io/airlink-intelligence/website/, and the small index.html at the root of the repository sends visitors here.
 
-| Page | What it does |
-|---|---|
-| `index.html` | The main site: network map, airport details, disruption simulator, "How travelers react" (traveler model with a day-by-day map), closing a whole area, rankings and regional results |
-| `planner.html` | Trip planner: other ways to reach your destination when an airport is closed, by plane, car, or Amtrak trains and intercity buses |
+## The two pages
 
-Open either file in a browser (internet needed for the map library and the font). The two pages share the list of
-closed airports when they are served from the same site, such as GitHub Pages.
+**index.html**  
+The main site. It has the network map, the airport details, the disruption simulator, the traveler model with a day-by-day map (How travelers react), closing a whole area, and the rankings and regional results.
 
-## Folder contents
+**planner.html**  
+The trip planner. It shows other ways to reach a destination when an airport is closed, by plane, car, Amtrak train or intercity bus.
 
-| Path | What it is |
-|---|---|
-| `index.html`, `planner.html` | The finished pages |
-| `src/base_v16.html` | Version 1.6 of the site. It holds the map and all network data (`<script id="data">`: airports with degree, betweenness, communities, single closures, robustness, regional results) and the DB1B trips (`<script id="pax">`) |
-| `src/base_v18.html` | The same page with its network data updated to the earlier Python version of the analysis notebook (made by `tools/make_base.py`) |
-| `src/base_v19.html` | Version 1.8 with the communities of the final Julia notebook (made by `tools/make_base_v19.py`); the pages are built from this file |
-| `src/abm_engine.js` | Traveler model: groups of travelers follow a contingency plan day by day (rebook, drive, use a nearby airport, wait, give up) and compete for empty seats; reopening orders |
-| `src/abm_ui.js` | "How travelers react" panel: settings, results, backup airports, reopening order comparison, link with the planner |
-| `src/abm_anim.js` | "Day by day on the map": animated replay with play, previous/next day, zoom, full screen and clickable airports |
-| `src/area_ui.js` | "Close a whole area": storm and earthquake scenarios and a custom radius |
-| `src/planner_tpl.html` | Trip planner page (data is filled in by the build) |
-| `data/notebook_results.json` | Network results exported from the earlier Python version of the analysis notebook (`tools/export_notebook_results.py`) |
-| `data/julia_communities.json` | The final notebook's community of each airport and its regional-impact results (`tools/julia_communities.py`) |
-| `data/seats.json` | Seats and empty seats per route per day (BTS T-100, June 2014) |
-| `data/amtrak_graph.json` | Amtrak stations and hops between them (Amtrak GTFS, feed of 19 Nov 2026) |
-| `data/bus_graph.json` | Intercity bus stops and hops (UIUC Intercity Bus GTFS, 2025, about 70 operators) |
-| `data/ground.json` | Trains and buses merged into one ground network for the planner |
-| `tools/` | Scripts that make the data and build the pages (below) |
+Both pages can be opened directly in a browser, which needs internet for the map library and the font. When they are served from the same site, such as GitHub Pages, they share the list of closed airports.
 
-## Rebuilding
+## What is in this folder
 
-Use the project environment (`uv sync` in the repository root; the build scripts alone need only Python 3.9+ and
-pandas). Run from any folder.
+**src/base_v16.html**  
+Version 1.6 of the site. It holds the map, all of the network data and the DB1B traveler counts.
 
-```
-python3 website/tools/build_site.py       # website/index.html from src/base_v19.html + src/*.js + data/seats.json
-python3 website/tools/build_planner.py    # website/planner.html from src/ + data/seats.json + data/ground.json
-```
+**src/base_v18.html**  
+Version 1.8, with the network data updated to the earlier Python version of the analysis notebook.
 
-Both scripts reproduce the published pages byte for byte.
+**src/base_v19.html**  
+Version 1.9, with the communities of the final Julia notebook. The pages are built from this file.
 
-The data files only need remaking if their sources change:
+**src/abm_engine.js**  
+The traveler model. Groups of travelers follow a contingency plan day by day (rebook, drive, use a nearby airport, wait or give up) and compete for empty seats.
 
-```
-python3 website/tools/seats.py website/src/base_v16.html data/t100_routes_2014.csv website/data/seats.json
-python3 website/tools/amtrak_graph.py <extracted Amtrak GTFS folder> website/data/amtrak_graph.json
-python3 website/tools/bus_graph.py <extracted Merged_GTFS_Feed folder> website/data/bus_graph.json
-python3 website/tools/ground_graph.py     # merges the two into data/ground.json
-```
+**src/abm_ui.js**  
+The How travelers react panel, with the settings, the results, the backup airports, the comparison of reopening orders and the link to the planner.
 
-- `seats.py` uses `data/t100_routes_2014.csv` (made by `src/legacy/analysis/step5_t100_check.py`): seats per day per direction = June seats / 60, empty
-  seats = (June seats − June passengers) / 60.
-- Amtrak GTFS: https://content.amtrak.com/content/gtfs/GTFS.zip. Amtrak updates it often, so a newer feed gives
-  slightly different trips per week (checked: same 645 stations and train/bus labels; ride times match on 99% of hops).
-- Intercity bus GTFS: https://github.com/UTEL-UIUC/intercity-bus-gtfs (`Merged_GTFS_Feed.zip`).
-- `ground_graph.py` keeps stops in the Lower 48, drops hops with impossible speeds, sets a minimum ride time
-  (65 mph by road for buses, 85 mph straight line for trains, because some feeds list placeholder times) and adds
-  walking links between stops under 0.4 miles apart.
+**src/abm_anim.js**  
+The day-by-day map, with play, previous and next day, zoom, full screen and clickable airports.
+
+**src/area_ui.js**  
+Close a whole area, with the storm and earthquake scenarios and a custom radius.
+
+**src/planner_tpl.html**  
+The trip planner page before its data are filled in.
+
+**data/**  
+The data the pages use: the network results and communities from the analysis notebook, the seats per route from T-100, and the Amtrak, bus and combined ground networks for the planner.
+
+**tools/**  
+The scripts that make the data and build the pages.
+
+## Rebuilding the pages
+
+The build scripts only need Python 3.9 or newer with pandas, or the Python environment in pyproject.toml. build_site.py builds index.html and build_planner.py builds planner.html, and both reproduce the published pages exactly.
+
+The data files only need to be remade if their sources change. seats.py makes the seats per route from data/t100_routes_2014.csv. The seats per day in each direction are the June seats divided by 60, and the empty seats are the June seats minus the June passengers, divided by 60. amtrak_graph.py and bus_graph.py turn the Amtrak and intercity bus schedules into networks, and ground_graph.py merges them. It keeps the stops in the Lower 48, drops hops with impossible speeds, sets a minimum ride time (65 mph by road for buses and 85 mph in a straight line for trains, because some schedules list placeholder times) and adds walking links between stops that are less than 0.4 miles apart.
+
+The Amtrak schedule comes from https://content.amtrak.com/content/gtfs/GTFS.zip. Amtrak updates it often, so a newer file gives slightly different trips per week, although we checked that the stations stay the same and the ride times match on 99% of hops. The bus schedules come from https://github.com/UTEL-UIUC/intercity-bus-gtfs.
 
 ## Model notes
 
-- Travelers: DB1B Market, April–June 2014, about 1.31 million trips a day. DB1B lists each airport pair once with both
-  directions combined, so the model splits each pair half each way.
-- Seats: June 2014 empty seats per route (T-100). Driving: 1.2 × straight-line distance at 52 mph, Lower 48 only.
-- The trip planner uses estimated times, not timetables: flights at about 460 mph plus 35 minutes, 1 h 15 per
-  connection, 2 hours at the airports; trains and buses use scheduled ride times plus 20 minutes at the first station
-  and 45 minutes per change. Flights are the 2014 network; trains and buses are 2025–2026 schedules.
-- Area scenarios are circles around a region, Lower 48 only. Hurricane Irma (2017), Hurricane Harvey (2017) and the
-  January 2015 Northeast blizzard are the real events behind three of them; the rest are illustrations.
+The travelers come from DB1B Market for April to June 2014, about 1.31 million trips a day. DB1B lists each airport pair once with both directions combined, so the model splits each pair half each way. The seats are the June 2014 empty seats per route from T-100. Driving is 1.2 times the straight-line distance at 52 mph, and only in the Lower 48.
+
+The trip planner uses estimated times instead of timetables. Flights are about 460 mph plus 35 minutes, with 1 hour 15 minutes for each connection and 2 hours at the airports. Trains and buses use their scheduled ride times, plus 20 minutes at the first station and 45 minutes for each change. The flights are the 2014 network, while the trains and buses are 2025 to 2026 schedules.
+
+The area scenarios are circles around a region, only in the Lower 48. Hurricane Irma (2017), Hurricane Harvey (2017) and the January 2015 Northeast blizzard are the real events behind three of them, and the rest are illustrations.
 
 ## Updating the network numbers
 
-The network results on the site (degree, betweenness, rankings, communities, single closures, robustness and regional
-impact) come from the team's analysis notebook. The final notebook (`project.ipynb`) is written in Julia; it is a port
-of an earlier Python notebook, and the site was first built from that one (version 1.8). The steps are:
+The network results on the site come from our analysis notebook. The final notebook is written in Julia, and it is a version of an earlier Python notebook that the site was first built from (version 1.8). For version 1.8, export_notebook_results.py ran the Python notebook and saved its results, and make_base.py put them into the page after checking that the network is the same.
 
-```
-uv run python website/tools/export_notebook_results.py <python notebook>.ipynb website/data/notebook_results.json
-python3 website/tools/make_base.py        # src/base_v16.html + data/notebook_results.json -> src/base_v18.html
-uv run python website/tools/julia_communities.py   # -> data/julia_communities.json
-python3 website/tools/make_base_v19.py    # src/base_v18.html + data/julia_communities.json -> src/base_v19.html
-python3 website/tools/build_site.py
-python3 website/tools/build_planner.py
-```
+The Julia notebook does not save its communities to a file, so julia_communities.py finds them again and only accepts them if they reproduce everything the notebook prints about them: the time-zone makeup of all 13 communities, the 10 regional cases with both percentages, the modularity and the agreement with time zones. make_base_v19.py then updates each airport's community, the community table, the regional chart and the text about them (version 1.9).
 
-- `export_notebook_results.py` runs the notebook in a fresh kernel with one extra cell at the end that saves the
-  results the site needs; the notebook file is not changed. It also runs the notebook's removal procedure on the
-  Lower 48 only, for the "Lower 48 only" chart.
-- `make_base.py` first checks that the site and the notebook have the same network (airports, routes, degree,
-  betweenness, communities and single-closure results) and stops if they differ. It then takes the notebook's values
-  for airport locations, the removal curves (random = mean of 50 runs), regional impact (share of trips starting in a
-  community that are lost, communities with at least 10 airports) and the community statistics, and updates the text
-  that describes them.
-- Version 1.8 is the first version built this way. Compared with 1.7: ATT is placed at Atmautluak, Alaska (it was
-  matched to Austin, Texas); 55 airports come from airports-extended.dat (the site said 58); the random-removal curves
-  are the mean of 50 runs (was 30); the regional chart uses the notebook's trip-based measure and now includes the
-  Kodiak Island community; community stability is given as the modularity range over 20 seeds.
-- `julia_communities.py` finds the Julia notebook's communities, which the notebook does not save to a file. It
-  searches with NetworkX's Louvain plus the notebook's single-airport refinement pass and accepts a partition only if
-  it reproduces everything the notebook prints about it: the time-zone make-up of all 13 communities (Table B3), the
-  10 closures that are small nationally but severe regionally with both percentages (Table B5), Q = 0.386, agreement
-  with time zones (NMI 0.592, ARI 0.365) and with the Python partition (NMI 0.94).
-- `make_base_v19.py` takes that partition and updates each airport's community, the community table, the regional
-  chart, the community statistics and the text about them. Version 1.9 compared with 1.8: 85 airports change
-  community. Kodiak joins the Anchorage community (South & Interior Alaska), so closing it now costs 18% of that
-  region's trips instead of 99.8%; Nome and Kotzebue form a new Northwest Alaska community; modularity is 0.386
-  (0.384–0.386 over 20 seeds), NMI 0.592, ARI 0.365.
-- What stays from the Python notebook: the network, centrality and single closures, which are identical in both
-  notebooks, and the removal curves, including the "Lower 48 only" chart (the notebook's procedure, run by the export
-  script). The targeted curves match the Julia notebook. The random curves (mean of 50 random orders) use Python's
-  random numbers, so they differ slightly from the Julia notebook's: 96.3% / 91.6% / 84.1% of airports connected after 10 / 30 / 60 closures, against
-  96.2% / 91.7% / 83.4% in the Julia notebook.
+Compared with version 1.8, 85 airports change community. Kodiak joins the Anchorage community (South and Interior Alaska), so closing it now costs 18% of that region's trips instead of 99.8%, and Nome and Kotzebue form a new Northwest Alaska community. Modularity is 0.386 (0.384 to 0.386 over 20 seeds), with NMI 0.592 and ARI 0.365 against time zones.
+
+The network, centrality and single closures are the same in both notebooks, so they stay as they were. The removal curves, including the Lower 48 chart, also come from the Python version. The targeted curves match the Julia notebook, while the random curves use Python's random numbers, so they differ slightly: 96.3%, 91.6% and 84.1% of airports stay connected after 10, 30 and 60 random closures, against 96.2%, 91.7% and 83.4% in the Julia notebook.
 
 ## Credits
 
-Routes and airports: OpenFlights. Passengers, seats and tickets: U.S. Bureau of Transportation Statistics (T-100,
-DB1B). Trains: Amtrak GTFS. Intercity buses: UIUC Intercity Bus GTFS (UTEL, University of Illinois). Neither GTFS
-source states a licence. Map outlines: `us-atlas` and `world-atlas`. Charts and maps: D3.
+Routes and airports come from OpenFlights. Passengers, seats and tickets come from the U.S. Bureau of Transportation Statistics (T-100 and DB1B). Trains come from Amtrak GTFS and intercity buses from the UIUC Intercity Bus GTFS (UTEL, University of Illinois). Neither schedule source states a licence. The map outlines come from us-atlas and world-atlas, and the charts and maps are made with D3.
