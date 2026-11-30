@@ -1,0 +1,4 @@
+# Made when the analysis runs (src/airlink_analysis.jl or project.ipynb)
+figures_julia/
+# Local Python environment made by uv sync
+.venv/
